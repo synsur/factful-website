@@ -196,7 +196,35 @@ function summary(texts, max = 160) {
   return out;
 }
 
-/** A source's name, from its URL: Wikipedia and Wikisource pages by their titles, anything else by its site. */
+const SUBJECT_INTROS = {
+  science: 'From human biology and perception to probability and physics, every science fact names its source and checks every number against it.',
+  history: 'Unusual moments from the historical record—photographs, speeches, trials and near-misses—each traced back to its archive or reference.',
+  nature: 'Animal records, ecosystems and living extremes, checked against field studies, science agencies and natural history references.',
+  space: 'Planets, moons, eclipses and cosmic timescales, with every measurement verified against NASA and astronomical records.',
+  technology: 'Computing accidents, inventions and surprising origins behind everyday technology, each backed by documented sources.',
+  psychology: 'How memory, attention and perception work, grounded in published research rather than pop-psychology myths.',
+  geography: 'Mountains, oceans, borders and geological oddities, with every figure checked against geological surveys and reference data.',
+};
+
+const SITE_NAMES = {
+  'usgs.gov': 'USGS',
+  'gi.alaska.edu': 'UAF Geophysical Institute',
+  'prologue.blogs.archives.gov': 'National Archives',
+  'archives.gov': 'National Archives',
+  'blogs.illinois.edu': 'University of Illinois',
+  'science.nasa.gov': 'NASA Science',
+  'spaceplace.nasa.gov': 'NASA Space Place',
+  'nasa.gov': 'NASA',
+  'noaa.gov': 'NOAA',
+  'nps.gov': 'National Park Service',
+  'nature.com': 'Nature',
+  'smithsonianmag.com': 'Smithsonian Magazine',
+  'nobelprize.org': 'The Nobel Prize',
+  'guinnessworldrecords.com': 'Guinness World Records',
+  'britannica.com': 'Encyclopaedia Britannica',
+};
+
+/** A source's name, from its URL: Wikipedia and Wikisource pages by their titles, known institutions by name, else host. */
 function sourceFromUrl(url) {
   let u;
   try { u = new URL(url); } catch { return { publisher: url, title: null, url }; }
@@ -205,7 +233,8 @@ function sourceFromUrl(url) {
     const title = decodeURIComponent(u.pathname.slice('/wiki/'.length)).replace(/_/g, ' ');
     return { publisher: wiki[1] === 'wikipedia' ? 'Wikipedia' : 'Wikisource', title, url };
   }
-  return { publisher: u.hostname.replace(/^www\./, ''), title: null, url };
+  const host = u.hostname.replace(/^www\./, '').toLowerCase();
+  return { publisher: SITE_NAMES[host] ?? host, title: null, url };
 }
 
 /** A treatment's source line, `Publisher, "Title"` or just `Publisher`. */
@@ -672,8 +701,9 @@ function categoryLabel(subject, { link = false, tag = 'span' } = {}) {
 
 function head({ title, description, canonical, type = 'website', published = null, section = null, data }) {
   const og = [
-    ['og:type', type], ['og:site_name', 'Factful'], ['og:url', canonical], ['og:title', title.og],
+    ['og:type', type], ['og:site_name', 'Factful'], ['og:locale', 'en_US'], ['og:url', canonical], ['og:title', title.og],
     ['og:description', description], ['og:image', `${ORIGIN}/assets/img/og.png`], ['og:image:width', '1200'], ['og:image:height', '630'],
+    ['og:image:alt', 'Factful - Daily Facts, a page-a-day calendar of source-checked facts for iPhone'],
     ...(published ? [['article:published_time', published]] : []), ...(section ? [['article:section', section]] : []),
   ];
   return `<!doctype html>
@@ -685,6 +715,7 @@ ${MARK}
 <title>${html(title.page)}</title>
 <meta name="description" content="${attr(description)}">
 <link rel="canonical" href="${attr(canonical)}">
+<meta name="robots" content="max-image-preview:large">
 <meta name="theme-color" content="#eee7da" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12100e" media="(prefers-color-scheme: dark)">
 <meta name="apple-itunes-app" content="app-id=${APP_ID}">
@@ -696,6 +727,7 @@ ${og.map(([k, v]) => `<meta property="${k}" content="${attr(v)}">`).join('\n')}
 <link rel="icon" href="/assets/img/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/newsreader-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/newsreader-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css">
 <link rel="stylesheet" href="/assets/facts.css">
 <script type="application/ld+json">${jsonld(data)}</script>
@@ -719,7 +751,7 @@ function bar(current) {
 const FOOTER = `<footer>
   <div class="wrap">
     <span>Factful, by Vickio Labs Inc.</span>
-    <nav aria-label="Footer"><a href="/facts/">Facts</a><a href="/how-facts-are-checked.html">How facts are checked</a><a href="/support.html">Support</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></nav>
+    <nav aria-label="Footer"><a href="/facts/">Facts</a><a href="/today/">Today</a><a href="/how-facts-are-checked.html">How facts are checked</a><a href="/support.html">Support</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><span class="sep" aria-hidden="true">·</span><a href="${ACCOUNTS.tiktok}" rel="noopener">TikTok</a><a href="${ACCOUNTS.instagram}" rel="noopener">Instagram</a><a href="${ACCOUNTS.youtube}" rel="noopener">YouTube</a></nav>
   </div>
 </footer>`;
 
@@ -728,7 +760,7 @@ const OFFER = `<aside class="offer" aria-labelledby="offer-title">
   <div class="offer-body">
     <img class="offer-icon" src="/assets/img/icon-512.png" alt="" width="64" height="64" loading="lazy">
     <p class="offer-name"><strong>${html(APP_NAME)}</strong>, the iPhone app</p>
-    <h2 id="offer-title">A fact a day keeps the <em>brainrot away.</em></h2>
+    <p class="offer-title" id="offer-title">A fact a day keeps the <em>brainrot away.</em></p>
     <p class="offer-copy">Surprising, sourced facts on your lock screen. Every fact checked against its source.</p>
     <div class="offer-cta">
       <a class="badge" href="${attr(APP_STORE)}"><img src="/assets/img/app-store-badge-black.svg" alt="Download on the App Store" width="162" height="54"></a>
@@ -912,7 +944,7 @@ function sourcesHtml(p) {
       <p class="pub">${html(p.source.publisher)}</p>
       ${p.source.title ? `<p class="title">${html(p.source.title)}</p>` : ''}
       <a class="read" href="${attr(p.source.url)}" rel="noopener">Read the source <span aria-hidden="true">↗</span></a>
-      <p class="checked">Checked against the source on <time datetime="${p.checked}">${longDate(p.checked)}</time>.</p>${also}
+      <p class="checked">Checked against the source on <time datetime="${p.checked}">${longDate(p.checked)}</time>. <a href="/how-facts-are-checked.html">How every fact is checked</a>.</p>${also}
     </section>`;
 }
 
@@ -1081,7 +1113,7 @@ function latestLeaf(p) {
 }
 
 function indexPage(pages) {
-  const description = `Every fact Factful has posted on TikTok and Instagram, with the source it was checked against. ${pages.length} so far.`;
+  const description = `Every fact Factful has posted on TikTok, Instagram and YouTube, with the source it was checked against. ${pages.length} so far.`;
   const latest = pages[0];
   const main = `<main class="archive">
   <div class="wrap">
@@ -1089,7 +1121,7 @@ function indexPage(pages) {
       <header class="archive-head">
         <span class="caps kicker">Every fact we've posted</span>
         <h1>Sounds fake. <em>It's true.</em></h1>
-        <p class="lede">Every fact Factful has posted on TikTok and Instagram, each with the source it was checked against and the day it was checked.</p>
+        <p class="lede">Every fact Factful has posted on TikTok, Instagram and YouTube, each with the source it was checked against and the day it was checked.</p>
         <p class="aside"><strong>${html(APP_NAME)}</strong>, the iPhone app, puts surprising, sourced facts on your lock screen. <a href="${attr(APP_STORE)}">Free on the App Store.</a></p>
       </header>
 
@@ -1129,6 +1161,7 @@ function subjectPage(subject, pages, all) {
       <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/facts/">Facts</a><span aria-hidden="true">/</span><span>${html(name)}</span></nav>
       <h1 class="subject-title" style="--c: var(--${subject})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${GLYPHS[subject]}"/></svg>${html(name)}</h1>
       <p class="lede">${html(description)}</p>
+      ${SUBJECT_INTROS[subject] ? `<p class="aside">${html(SUBJECT_INTROS[subject])}</p>` : ''}
     </header>
 
     ${subjectsNav(all, subject)}
@@ -1313,6 +1346,38 @@ function main() {
   files.set('sitemap.xml', sitemap(live, subjects));
   const after = ledgerText(ledger);
   if (after !== before) files.set(LEDGER, after);
+
+  // Build-time SEO & schema invariants (fast-fail on structural bugs, never on editorial length heuristics).
+  const factIds = live.map((p) => p.factId).filter(Boolean);
+  if (new Set(factIds).size !== factIds.length) die('duplicate factId survived deduplication');
+  const smLocs = [...files.get('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  if (new Set(smLocs).size !== smLocs.length) die('sitemap.xml contains duplicate URLs');
+  if (smLocs.some((u) => u.endsWith('/404.html'))) die('sitemap.xml must not include 404.html');
+  const smSet = new Set(smLocs);
+  const checkHtml = (rel, content, { expectCanonical = true } = {}) => {
+    if (content.includes('EducationApplication')) die(`${rel}: invalid applicationCategory "EducationApplication"`);
+    for (const m of content.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
+      const obj = parse(m[1], `${rel} JSON-LD`);
+      if (obj['@context'] !== 'https://schema.org') die(`${rel}: JSON-LD @context must be https://schema.org`);
+    }
+    if (expectCanonical) {
+      const expected = urlOf(rel === 'index.html' ? '/' : rel.endsWith('/index.html') ? `/${rel.slice(0, -'index.html'.length)}` : `/${rel}`);
+      if (!content.includes(`<link rel="canonical" href="${expected}">`)) die(`${rel}: canonical mismatch (expected ${expected})`);
+      if (!smSet.has(expected)) die(`${rel}: canonical ${expected} missing from sitemap.xml`);
+    }
+  };
+  for (const [rel, content] of files) if (rel.endsWith('.html')) checkHtml(rel, content);
+  if (opts.check) {
+    for (const f of fs.readdirSync(SITE).filter((name) => name.endsWith('.html'))) {
+      const content = fs.readFileSync(path.join(SITE, f), 'utf8');
+      if (f === '404.html') {
+        if (!/<meta name="robots" content="[^"]*noindex/i.test(content)) die('404.html is missing noindex robots meta');
+        if (/<link rel="canonical"/i.test(content)) die('404.html must not emit a canonical link');
+      } else {
+        checkHtml(f, content);
+      }
+    }
+  }
 
   // Pages this build does not make but an earlier one did: reported, never deleted, since removing one unpublishes it.
   const made = new Set([...files.keys()].map((f) => f.split('/').slice(0, 2).join('/')));

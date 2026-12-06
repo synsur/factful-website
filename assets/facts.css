@@ -167,6 +167,8 @@ h2.caps { margin: 0 0 1.25rem; text-wrap: initial; }
 .sources .read { justify-self: start; display: inline-flex; align-items: center; gap: .35rem; min-height: 2.75rem; color: var(--accent); font-weight: 600; text-decoration: none; }
 .sources .read:hover { text-decoration: underline; }
 .sources .checked { margin: 0 0 .1rem; font-size: .86rem; color: var(--ink-3); }
+.sources .checked a { color: var(--ink-2); }
+.sources .checked a:hover { color: var(--accent); }
 .sources h3.caps { font-size: .66rem; color: var(--ink-3); margin: 1rem 0 .2rem; padding-top: 1.05rem; border-top: 1px solid var(--rule); }
 .sources .also { list-style: none; margin: 0; padding: 0; }
 .sources .also a { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .45rem; padding: .6rem 0; font-size: .92rem; color: var(--ink-2); text-decoration: none; border-bottom: 1px dashed var(--rule); }
@@ -190,8 +192,8 @@ h2.caps { margin: 0 0 1.25rem; text-wrap: initial; }
 .offer-icon { width: 3.5rem; height: 3.5rem; border-radius: .85rem; box-shadow: 0 2px 6px rgba(var(--shadow), .2); }
 .offer-name { margin: 1rem 0 0; font-size: .95rem; color: var(--ink-2); }
 .offer-name strong { color: var(--ink); font-weight: 600; }
-.offer h2 { font: 500 clamp(2rem, 6.8vw, 2.6rem)/1.02 var(--serif); letter-spacing: -.028em; margin: .45rem 0 .75rem; text-wrap: balance; }
-.offer h2 em { font-style: italic; font-weight: 400; color: var(--accent); }
+.offer h2, .offer .offer-title { font: 500 clamp(2rem, 6.8vw, 2.6rem)/1.02 var(--serif); letter-spacing: -.028em; margin: .45rem 0 .75rem; text-wrap: balance; color: var(--ink); }
+.offer h2 em, .offer .offer-title em { font-style: italic; font-weight: 400; color: var(--accent); }
 .offer-copy { margin: 0 0 1.35rem; color: var(--ink-2); max-width: 30rem; }
 .offer-cta { display: flex; flex-wrap: wrap; align-items: center; gap: .9rem 1.15rem; }
 .offer-cta span { font: 600 .95rem/1.2 var(--sans); color: var(--ink); }

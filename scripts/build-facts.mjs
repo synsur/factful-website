@@ -286,9 +286,15 @@ function gate(truth, t) {
   if (truth.verdict !== 'pass') return `the truth gate's verdict is "${truth.verdict}"`;
   const bad = (truth.results ?? []).filter((r) => r.status !== 'ok');
   if (bad.length) return `the truth gate has ${bad.length} result(s) that are not ok (${bad[0].where})`;
-  const lines = new Set((truth.results ?? []).map((r) => r.where).filter((w) => /^line \d+$/.test(w)));
+  const wheres = new Set((truth.results ?? []).map((r) => r.where));
   for (let i = 1; i <= (t.lines ?? []).length; i++) {
-    if (!lines.has(`line ${i}`)) return `truth.json has no result for line ${i}: the treatment changed after the gate ran`;
+    if (!wheres.has(`line ${i}`)) return `truth.json has no result for line ${i}: the treatment changed after the gate ran`;
+  }
+  if (Array.isArray(t.myths) && t.myths.length) {
+    if (!wheres.has('title')) return 'truth.json has no result for title: the treatment changed after the gate ran';
+    for (let i = 1; i <= t.myths.length; i++) {
+      if (!wheres.has(`myth ${i}`)) return `truth.json has no result for myth ${i}: the treatment changed after the gate ran`;
+    }
   }
   return null;
 }
@@ -414,7 +420,9 @@ function buildRun(run, rows, read, entry) {
   const truthText = read(`studio/runs/${run}/truth.json`);
   const failed = gate(truthText ? parse(truthText, `${run}/truth.json`) : null, t);
   if (failed) return { skip: failed };
-  if (t.headline !== headline) return { skip: `the posted claim "${headline}" is not the checked headline "${t.headline}"` };
+  const isMyths = Array.isArray(t.myths) && t.myths.length > 0;
+  const checkedHeadline = isMyths ? t.title : t.headline;
+  if (checkedHeadline !== headline) return { skip: `the posted claim "${headline}" is not the checked headline "${checkedHeadline}"` };
   const truth = parse(truthText, `${run}/truth.json`);
 
   const figures = figuresOf(t, truth);
@@ -422,7 +430,37 @@ function buildRun(run, rows, read, entry) {
 
   const ids = rows[0].fact_ids ?? [];
   let model;
-  if (ids.length) {
+  if (isMyths) {
+    if (!truth.checked) return { skip: 'truth.json has no checked time' };
+    if (t.myths.some((m) => !m.myth || !m.correction || !m.url)) {
+      return { skip: 'a myth in treatment.json is missing its claim, correction or source URL' };
+    }
+    const primary = sourceFromLine(t.myths[0].source, t.myths[0].url);
+    const seen = new Set([primary.url]);
+    const also = [];
+    for (const m of t.myths.slice(1)) {
+      if (!seen.has(m.url)) {
+        seen.add(m.url);
+        also.push(sourceFromLine(m.source, m.url));
+      }
+    }
+    const idCat = ids.length ? ids[0].replace(/-\d+$/, '') : null;
+    const pkgText = read(`studio/runs/${run}/package.json`);
+    const pkg = pkgText ? parse(pkgText, `${run}/package.json`) : {};
+    const tags = ['tiktok', 'instagram', 'youtube'].flatMap((p) => pkg[p]?.hashtags ?? []).map((h) => String(h).replace(/^#/, '').toLowerCase());
+    model = {
+      factId: null,
+      subject: SUBJECTS[idCat] ? idCat : null,
+      libraryHook: null,
+      autoSlugFrom: headline,
+      blocks: [{ type: 'myths', items: t.myths.map((m) => ({ myth: m.myth, correction: m.correction })) }],
+      steps: [],
+      source: primary,
+      also,
+      checked: dayOf(truth.checked),
+      subjectHint: [t.category, t.subject, ...tags].find((s) => SUBJECTS[s]) ?? null,
+    };
+  } else if (ids.length) {
     if (ids.length > 1) return { skip: `one post with ${ids.length} library facts: a page holds one` };
     const id = ids[0];
     const cat = id.replace(/-\d+$/, '');
@@ -766,6 +804,13 @@ const OFFER = `<aside class="offer" aria-labelledby="offer-title">
       <a class="badge" href="${attr(APP_STORE)}"><img src="/assets/img/app-store-badge-black.svg" alt="Download on the App Store" width="162" height="54"></a>
       <span>Free on the App Store.</span>
     </div>
+    <div class="qr-cta">
+      <img class="qr-code" src="/assets/img/qr-web-fact.svg" data-chatgpt-src="/assets/img/qr-chatgpt-web-fact.svg" alt="QR code to download Factful - Daily Facts on the App Store" width="96" height="96" loading="lazy" decoding="async">
+      <div>
+        <strong>On a computer?</strong>
+        <span>Scan with your iPhone camera to open the App Store.</span>
+      </div>
+    </div>
   </div>
 </aside>`;
 
@@ -911,6 +956,11 @@ function blocksHtml(blocks) {
       return `<ol class="timeline">
       ${b.items.map((it) => `<li><p class="claim">${html(it.claim)}</p><p class="when">${html(it.when)}</p></li>`).join('\n      ')}
     </ol>`;
+    }
+    if (b.type === 'myths') {
+      return `<dl class="myths">
+      ${b.items.map((it) => `<div class="myth-item"><dt><span class="caps myth-kicker">Myth</span> ${html(it.myth)}</dt><dd>${html(it.correction)}</dd></div>`).join('\n      ')}
+    </dl>`;
     }
     throw new Error(`unknown block ${b.type}`);
   }).join('\n    ');
@@ -1332,7 +1382,11 @@ function main() {
 
   for (const p of live) {
     resolvePictures(p, ctx);
-    const words = p.blocks.flatMap((b) => (b.type === 'timeline' ? b.items.flatMap((it) => [it.claim, it.when]) : b.type === 'quote' ? [b.text] : [b.text]));
+    const words = p.blocks.flatMap((b) => (
+      b.type === 'timeline' ? b.items.flatMap((it) => [it.claim, it.when])
+        : b.type === 'myths' ? [b.items[0].myth, b.items[0].correction]
+        : b.type === 'quote' ? [b.text] : [b.text]
+    ));
     p.description = summary(p.steps.length ? [...p.steps, ...words] : words);
     if (p.warning) ctx.notes.push(`${p.run}: ${p.warning}`);
   }

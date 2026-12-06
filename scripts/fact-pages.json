@@ -1,6 +1,23 @@
 {
   "about": "The fact pages, one per posted run: its URL slug, never changed once live; its subject; optionally a <title> in place of the posted claim; and \"skip\" with \"why\" to leave a run off the site. scripts/build-facts.mjs adds an entry for each new post and never rewrites one.",
   "pages": {
+    "2026-10-03-c2-animals": {
+      "subject": "nature",
+      "slug": "disneys-crew-threw-the-lemmings-off-the-cliff"
+    },
+    "2026-10-03-c2-mind": {
+      "subject": "psychology",
+      "slug": "donald-unger-cracked-only-his-left-knuckles",
+      "title": "Donald Unger cracked only his left knuckles for 50 years."
+    },
+    "2026-10-03-c2-myths": {
+      "subject": "science",
+      "slug": "columbus-was-wrong-his-critics-were-right"
+    },
+    "2026-10-03-c2-space": {
+      "subject": "space",
+      "slug": "nasas-million-dollar-space-pen-reportedly-2-95-each"
+    },
     "2026-10-03-v1-ganymede": {
       "slug": "ganymede-is-larger-than-mercury",
       "subject": "space",
@@ -63,6 +80,10 @@
       "subject": "history",
       "slug": "flight-attendant-vesna-vulovic-fell-about-10-160-metres"
     },
+    "2026-11-11-v21-needles": {
+      "subject": "science",
+      "slug": "dropped-needles-can-calculate-pi"
+    },
     "2026-11-11-v21-rooms": {
       "subject": "science",
       "slug": "in-a-room-of-just-23-people-the-odds"
@@ -70,6 +91,10 @@
     "2026-11-11-v24-1889": {
       "subject": "technology",
       "slug": "nintendo-was-founded-in-1889-to-make-handmade-playing"
+    },
+    "2026-11-11-v24-1998": {
+      "subject": "technology",
+      "slug": "born-in-1998-youre-as-old-as-google"
     },
     "2026-11-12-v23-pigwar": {
       "subject": "history",

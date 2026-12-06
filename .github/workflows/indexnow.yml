@@ -1,0 +1,109 @@
+name: IndexNow
+
+on:
+  workflow_run:
+    workflows: ["pages build and deployment"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      submit_all:
+        description: "Submit every URL in sitemap.xml (useful for initial Bing catch-up)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout deployed commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 2
+
+      - name: Submit changed URLs to IndexNow
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          SUBMIT_ALL: ${{ inputs.submit_all }}
+        run: |
+          node <<'EOF'
+          const fs = require('node:fs');
+          const { execFileSync } = require('node:child_process');
+
+          const HOST = 'factful.app';
+          const ORIGIN = `https://${HOST}`;
+
+          const keyFiles = fs.readdirSync('.').filter((f) => /^[a-f0-9]{32}\.txt$/.test(f));
+          if (keyFiles.length !== 1) {
+            throw new Error(`Expected 1 IndexNow key file at root, found: ${keyFiles.join(', ') || 'none'}`);
+          }
+          const keyFile = keyFiles[0];
+          const key = fs.readFileSync(keyFile, 'utf8').trim();
+          if (`${key}.txt` !== keyFile) {
+            throw new Error(`IndexNow key file ${keyFile} does not match its contents`);
+          }
+
+          const sitemap = fs.readFileSync('sitemap.xml', 'utf8');
+          const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+          const sitemapSet = new Set(sitemapUrls);
+
+          let urls = [];
+          if (process.env.EVENT_NAME === 'workflow_dispatch' && process.env.SUBMIT_ALL === 'true') {
+            urls = sitemapUrls;
+          } else {
+            let hasParent = true;
+            try {
+              execFileSync('git', ['rev-parse', '--verify', '--quiet', 'HEAD~1'], { stdio: 'ignore' });
+            } catch {
+              hasParent = false;
+            }
+            if (!hasParent) {
+              urls = sitemapUrls;
+            } else {
+              const changed = execFileSync('git', ['diff', '--name-only', '--diff-filter=AM', 'HEAD~1', 'HEAD'], { encoding: 'utf8' })
+                .split('\n').map((s) => s.trim()).filter(Boolean);
+              const mapped = new Set();
+              for (const file of changed) {
+                if (!file.endsWith('.html') || file === '404.html') continue;
+                let url;
+                if (file === 'index.html') url = `${ORIGIN}/`;
+                else if (file.endsWith('/index.html')) url = `${ORIGIN}/${file.slice(0, -'index.html'.length)}`;
+                else url = `${ORIGIN}/${file}`;
+                if (sitemapSet.has(url)) mapped.add(url);
+              }
+              urls = [...mapped];
+            }
+          }
+
+          if (!urls.length) {
+            console.log('No canonical sitemap URLs changed; skipping IndexNow.');
+            process.exit(0);
+          }
+
+          (async () => {
+            const payload = {
+              host: HOST,
+              key,
+              keyLocation: `${ORIGIN}/${keyFile}`,
+              urlList: urls,
+            };
+            const res = await fetch('https://api.indexnow.org/indexnow', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json; charset=utf-8' },
+              body: JSON.stringify(payload),
+            });
+            const body = await res.text();
+            console.log(`IndexNow HTTP ${res.status} for ${urls.length} URL(s): ${urls.join(', ')}`);
+            if (body) console.log(body);
+            if (!res.ok) process.exit(1);
+          })().catch((err) => {
+            console.error(err);
+            process.exit(1);
+          });
+          EOF

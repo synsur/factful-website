@@ -22,7 +22,216 @@
 <link rel="preload" href="assets/fonts/newsreader-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/site.css">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"MobileApplication","name":"Factful - Daily Facts","operatingSystem":"iOS","applicationCategory":"EducationApplication","description":"One true, surprising, source-checked fact a day on your lock screen.","url":"https://factful.app/","installUrl":"https://apps.apple.com/us/app/factful-daily-facts/id6746733914","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"Vickio Labs Inc.","sameAs":["https://www.tiktok.com/@factful.app","https://www.instagram.com/app.factful/","https://www.youtube.com/@factful-app"]},"sameAs":["https://apps.apple.com/us/app/factful-daily-facts/id6746733914"]}
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://factful.app/#factful",
+      "name": "Factful",
+      "url": "https://factful.app/",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://factful.app/assets/img/icon-512.png",
+        "width": 512,
+        "height": 512
+      },
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "customer support",
+        "email": "help@factful.app"
+      },
+      "parentOrganization": {
+        "@type": "Organization",
+        "name": "Vickio Labs Inc."
+      },
+      "sameAs": [
+        "https://www.tiktok.com/@factful.app",
+        "https://www.instagram.com/app.factful/",
+        "https://www.youtube.com/@factful-app"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://factful.app/#website",
+      "name": "Factful - Daily Facts",
+      "alternateName": "Factful",
+      "url": "https://factful.app/",
+      "inLanguage": "en",
+      "publisher": { "@id": "https://factful.app/#factful" }
+    },
+    {
+      "@type": "MobileApplication",
+      "@id": "https://factful.app/#app",
+      "name": "Factful - Daily Facts",
+      "alternateName": "Factful",
+      "operatingSystem": "iOS, iPadOS",
+      "applicationCategory": "EducationalApplication",
+      "description": "One true, surprising, source-checked fact a day on your lock screen.",
+      "url": "https://factful.app/",
+      "downloadUrl": "https://apps.apple.com/us/app/factful-daily-facts/id6746733914",
+      "installUrl": "https://apps.apple.com/us/app/factful-daily-facts/id6746733914",
+      "image": "https://factful.app/assets/img/icon-512.png",
+      "isAccessibleForFree": true,
+      "featureList": [
+        "One source-checked fact a day on your lock screen at the time you choose",
+        "Home Screen and Lock Screen widgets on iPhone and iPad",
+        "Every fact includes a Why it's true explanation and a link to its source",
+        "Seven subjects: Science, History, Nature, Space, Technology, Psychology, and Geography",
+        "No ads, no account, no tracking, no streaks, and works offline"
+      ],
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD",
+        "description": "Free forever (one page a day). Optional Factful+ ($29.99/year, $4.99/month, or $79.99 lifetime)."
+      },
+      "publisher": { "@id": "https://factful.app/#factful" },
+      "sameAs": [
+        "https://apps.apple.com/us/app/factful-daily-facts/id6746733914"
+      ]
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://factful.app/#webpage",
+      "url": "https://factful.app/",
+      "name": "Factful - Daily Facts | A fact a day keeps the brainrot away",
+      "inLanguage": "en",
+      "isPartOf": { "@id": "https://factful.app/#website" },
+      "about": { "@id": "https://factful.app/#app" },
+      "mainEntity": { "@id": "https://factful.app/#app" }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://factful.app/#faq",
+      "url": "https://factful.app/#faq",
+      "inLanguage": "en",
+      "isPartOf": { "@id": "https://factful.app/#webpage" },
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What is Factful?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Factful - Daily Facts is a free iPhone and iPad app that puts one short, surprising fact on your lock screen each day, with the source it was checked against."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is Factful free?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. One page a day, every day, with its source, your library and the widgets, free for good. Factful+ adds up to five pages a day, your choice of subjects and search."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Where do the facts come from?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "From sources you can read yourself: encyclopedias, science agencies, museums, journals and major publications. Every page shows its source, with a link, under Why it's true."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Are the facts accurate? How do you check them?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Every number in a fact is matched against the page it cites before it ships, and anything the source doesn't support is cut. If you ever spot a mistake, each page has a \"Spot an error?\" link that goes straight to us."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is there a lock screen widget?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes, and it's free. Touch and hold your Lock Screen, tap Customize, and add Factful below the clock: once your page arrives, today's fact sits there all day. There are Home Screen widgets too, in light and dark."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can it replace some of my doomscrolling?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It's built the other way round: one page a day, at the time you pick, and nothing to scroll. There's no feed, no streaks and no reminders to come back. A page takes under a minute to read, and its source is there if you want more."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What data do you collect?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "None. There's no account, no tracking and no analytics in the app. Your settings, history and saved pages stay on your device. Purchases are handled entirely by Apple."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Will it nag me?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. It sends one notification a day, at the time you pick, and nothing else."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What if I don't open the app for a while?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Your pages keep coming. They're scheduled weeks ahead on your phone, so the notification arrives whether or not you open Factful."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I cancel Factful+?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "In iPhone Settings, tap your name, then Subscriptions, then Factful. Cancelling keeps Factful+ until the end of the period you paid for. Restoring purchases on a new phone is one tap in Factful's Settings."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What subjects does Factful cover?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Seven subjects: Science, History, Nature, Space, Technology, Psychology, and Geography. With Factful+, you can choose which subjects you receive."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Factful have ads?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Factful is completely ad-free, on both the free version and Factful+."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Factful work offline?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Your pages are scheduled weeks ahead and stored on your device, so daily facts arrive and your library stays readable offline. You only need an internet connection to open an external source link."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is Factful available on Android?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Not right now. Factful - Daily Facts is available on iPhone and iPad (iOS 17 and later)."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Are the facts AI-generated?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No fact in Factful - Daily Facts is made up by AI. Every fact comes from a named source—such as Wikipedia's reviewed archives, NASA, NOAA, USGS, museums, and peer-reviewed journals—and every number in it is checked against that cited page before it ships. Anything the source doesn't support is cut."
+          }
+        }
+      ]
+    }
+  ]
+}
 </script>
 </head>
 <body>
@@ -244,6 +453,11 @@
         <details><summary>Will it nag me?</summary><p>No. It sends one notification a day, at the time you pick, and nothing else.</p></details>
         <details><summary>What if I don't open the app for a while?</summary><p>Your pages keep coming. They're scheduled weeks ahead on your phone, so the notification arrives whether or not you open Factful.</p></details>
         <details><summary>How do I cancel Factful+?</summary><p>In iPhone Settings, tap your name, then Subscriptions, then Factful. Cancelling keeps Factful+ until the end of the period you paid for. Restoring purchases on a new phone is one tap in Factful's Settings.</p></details>
+        <details><summary>What subjects does Factful cover?</summary><p>Seven subjects: Science, History, Nature, Space, Technology, Psychology, and Geography. With Factful+, you can choose which subjects you receive.</p></details>
+        <details><summary>Does Factful have ads?</summary><p>No. Factful is completely ad-free, on both the free version and Factful+.</p></details>
+        <details><summary>Does Factful work offline?</summary><p>Yes. Your pages are scheduled weeks ahead and stored on your device, so daily facts arrive and your library stays readable offline. You only need an internet connection to open an external source link.</p></details>
+        <details><summary>Is Factful available on Android?</summary><p>Not right now. Factful - Daily Facts is available on iPhone and iPad (iOS 17 and later).</p></details>
+        <details><summary>Are the facts AI-generated?</summary><p>No fact in Factful - Daily Facts is made up by AI. Every fact comes from a named source—such as Wikipedia's reviewed archives, NASA, NOAA, USGS, museums, and peer-reviewed journals—and every number in it is checked against that cited page before it ships. Anything the source doesn't support is cut. <a href="/how-facts-are-checked.html">How every fact is checked</a>.</p></details>
       </div>
     </div>
   </section>

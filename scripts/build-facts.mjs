@@ -162,10 +162,22 @@ const html = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').repla
 const attr = (s) => html(s).replace(/"/g, '&quot;');
 const jsonld = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
 
-function slugify(s, maxWords = 9) {
-  return String(s).normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()
+const TRAILING_STOP = new Set([
+  'a', 'an', 'the', 'in', 'on', 'at', 'of', 'to', 'for', 'by', 'with', 'from',
+  'under', 'over', 'into', 'onto', 'about', 'after', 'before', 'between', 'through',
+  'and', 'or', 'but', 'nor', 'so', 'as', 'if', 'than', 'that', 'when', 'where', 'while', 'which', 'who',
+  'is', 'are', 'was', 'were', 'be', 'been', 'being', 'has', 'have', 'had', 'nearly', 'almost', 'just',
+]);
+
+function slugify(s, maxWords = 9, { trimStop = false } = {}) {
+  const all = String(s).normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()
     .replace(/['’‘]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim()
-    .split(/\s+/).slice(0, maxWords).join('-');
+    .split(/\s+/).filter(Boolean);
+  const words = all.slice(0, maxWords);
+  if (trimStop && all.length > maxWords) {
+    while (words.length > 3 && TRAILING_STOP.has(words[words.length - 1])) words.pop();
+  }
+  return words.join('-');
 }
 
 /** Sentences, split only where a stop is followed by a space, so 13.8 and 11:59:33 stay whole. */
@@ -397,6 +409,7 @@ function buildRun(run, rows, read, entry) {
     model = {
       factId: id,
       subject: record.category,
+      libraryHook: record.hook ?? null,
       autoSlugFrom: record.hook || headline,
       blocks, steps: [],
       source: { publisher: record.source.publisher, title: record.source.title ?? null, url: record.source.url },
@@ -414,6 +427,7 @@ function buildRun(run, rows, read, entry) {
     model = {
       factId: null,
       subject: null,
+      libraryHook: null,
       autoSlugFrom: headline,
       blocks, steps,
       source: sourceFromLine(t.source, t.sourceUrl),
@@ -425,7 +439,9 @@ function buildRun(run, rows, read, entry) {
     const tags = ['tiktok', 'instagram', 'youtube'].flatMap((p) => pkg[p]?.hashtags ?? []).map((h) => String(h).replace(/^#/, '').toLowerCase());
     model.subjectHint = [t.category, t.subject, ...tags].find((s) => SUBJECTS[s]) ?? null;
   }
-  if (/\bth(?:is|ese)\b/i.test(headline) && !figures.lead && !figures.test) {
+  const deictic = /(?:\bth(?:is|ese)\b|\bhere\b|^(?:she|he|they|it)\b)/i.test(headline) && !figures.lead && !figures.test;
+  if (deictic) {
+    model.deictic = true;
     model.warning = `its claim points at something ("${headline}") and the treatment has no picture the page can show`;
   }
   return { page: { run, headline, posted, stamp: stampOf(posted), day: dayOf(posted), links, profile: t.profile ?? rows[0].profile ?? null, figures, ...model } };
@@ -738,16 +754,30 @@ ${FOOTER}
 const ORG = {
   '@type': 'Organization', '@id': `${ORIGIN}/#factful`, name: 'Factful', url: `${ORIGIN}/`,
   logo: { '@type': 'ImageObject', url: `${ORIGIN}/assets/img/icon-512.png`, width: 512, height: 512 },
+  contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: HELP },
+  parentOrganization: { '@type': 'Organization', name: 'Vickio Labs Inc.' },
   sameAs: [ACCOUNTS.tiktok, ACCOUNTS.instagram, ACCOUNTS.youtube],
 };
-const APP = {
-  '@type': 'SoftwareApplication', '@id': `${ORIGIN}/#app`, name: APP_NAME, alternateName: 'Factful',
-  operatingSystem: 'iOS', applicationCategory: 'EducationApplication',
-  description: 'Surprising, sourced facts on your lock screen. Every fact checked against its source.',
-  url: `${ORIGIN}/`, installUrl: APP_STORE_PLAIN, sameAs: [APP_STORE_PLAIN],
-  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-  publisher: { '@type': 'Organization', name: 'Vickio Labs Inc.' },
+const WEBSITE = {
+  '@type': 'WebSite', '@id': `${ORIGIN}/#website`, name: APP_NAME, alternateName: 'Factful',
+  url: `${ORIGIN}/`, inLanguage: 'en', publisher: { '@id': ORG['@id'] },
 };
+const APP = {
+  '@type': 'MobileApplication', '@id': `${ORIGIN}/#app`, name: APP_NAME, alternateName: 'Factful',
+  operatingSystem: 'iOS, iPadOS', applicationCategory: 'EducationalApplication',
+  description: 'One true, surprising, source-checked fact a day on your lock screen.',
+  url: `${ORIGIN}/`, downloadUrl: APP_STORE_PLAIN, installUrl: APP_STORE_PLAIN,
+  image: `${ORIGIN}/assets/img/icon-512.png`, isAccessibleForFree: true,
+  sameAs: [APP_STORE_PLAIN],
+  offers: {
+    '@type': 'Offer', price: '0', priceCurrency: 'USD',
+    description: 'Free forever (one page a day). Optional Factful+ ($29.99/year, $4.99/month, or $79.99 lifetime).',
+  },
+  publisher: { '@id': ORG['@id'] },
+};
+
+const pageTitle = (p) => p.title ?? (p.deictic && p.libraryHook ? p.libraryHook : p.headline);
+const folioClaim = (p) => (p.deictic ? pageTitle(p) : p.headline);
 
 function cropStyle(crop) {
   const pct = (n) => `${Number((n * 100).toFixed(3))}%`;
@@ -864,7 +894,7 @@ function folio(p, { level = 'h1', today = false } = {}) {
         <div class="date"><span class="day">${dayNumber(p.day)}</span><span class="month">${monthOf(p.day)} <span class="year">${yearOf(p.day)}</span></span></div>
         <hr>
         ${categoryLabel(p.subject, { link: !today })}
-        <${level} class="claim">${html(p.headline)}</${level}>
+        <${level} class="claim">${html(folioClaim(p))}</${level}>
         ${foot}
       </article>`;
 }
@@ -891,7 +921,7 @@ function entryHtml(p) {
           <time class="entry-date" datetime="${p.day}" title="${attr(longDate(p.day))}"><b>${dayNumber(p.day)}</b><span>${shortMonth(p.day)}</span></time>
           <span class="entry-main">
             ${categoryLabel(p.subject)}
-            <span class="entry-claim">${html(p.headline)}</span>
+            <span class="entry-claim">${html(folioClaim(p))}</span>
             <span class="entry-meta">Checked against ${html(p.source.publisher)}</span>
           </span>
         </a></li>`;
@@ -944,16 +974,18 @@ function factPage(p, all) {
   const moreTitle = more.every((q) => q.subject === p.subject) ? `More ${SUBJECTS[p.subject].toLowerCase()}` : 'More facts';
   const images = [f.lead?.pic, ...(f.lead?.items ?? []).map((it) => it.pic), ...f.after.map((a) => a.pic), ...f.details.map((d) => d.pic)]
     .filter((pic) => pic && !pic.file.endsWith('.svg')).map((pic) => urlOf(picSrc(pic)));
+  const display = pageTitle(p);
   const data = {
     '@context': 'https://schema.org',
     '@graph': [
       {
         '@type': 'Article', '@id': `${url}#fact`, url, mainEntityOfPage: url,
-        headline: p.headline, description: p.description, articleSection: SUBJECTS[p.subject],
+        headline: display, description: p.description, articleSection: SUBJECTS[p.subject],
         datePublished: p.stamp, dateModified: p.stamp, inLanguage: 'en', isAccessibleForFree: true,
+        isPartOf: { '@id': WEBSITE['@id'] },
         image: images.length ? images : [`${ORIGIN}/assets/img/og.png`],
-        author: { '@id': ORG['@id'], '@type': 'Organization', name: 'Factful', url: `${ORIGIN}/` },
-        publisher: ORG,
+        author: { '@id': ORG['@id'] },
+        publisher: { '@id': ORG['@id'] },
         citation: [p.source, ...p.also].map((s) => ({
           '@type': 'CreativeWork', name: s.title ?? s.publisher, url: s.url,
           ...(s.title ? { publisher: { '@type': 'Organization', name: s.publisher } } : {}),
@@ -962,17 +994,19 @@ function factPage(p, all) {
       {
         '@type': 'BreadcrumbList',
         itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Facts', item: urlOf('/facts/') },
-          { '@type': 'ListItem', position: 2, name: SUBJECTS[p.subject], item: urlOf(subjectPath(p.subject)) },
-          { '@type': 'ListItem', position: 3, name: p.headline, item: url },
+          { '@type': 'ListItem', position: 1, name: 'Home', item: urlOf('/') },
+          { '@type': 'ListItem', position: 2, name: 'Facts', item: urlOf('/facts/') },
+          { '@type': 'ListItem', position: 3, name: SUBJECTS[p.subject], item: urlOf(subjectPath(p.subject)) },
+          { '@type': 'ListItem', position: 4, name: display, item: url },
         ],
       },
+      ORG,
     ],
   };
   const main = `<main class="fact-page">
   <div class="wrap fact-grid">
     <div class="fact-aside">
-      <nav class="crumbs" aria-label="Breadcrumb"><a href="/facts/">Facts</a><span aria-hidden="true">/</span><a href="${subjectPath(p.subject)}">${html(SUBJECTS[p.subject])}</a></nav>
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/facts/">Facts</a><span aria-hidden="true">/</span><a href="${subjectPath(p.subject)}">${html(SUBJECTS[p.subject])}</a></nav>
       <div class="folio-wrap">
       ${folio(p)}
       </div>
@@ -1008,7 +1042,7 @@ function factPage(p, all) {
 </main>`;
   return page({
     head: head({
-      title: { page: `${p.title ?? p.headline} | Factful`, og: p.headline },
+      title: { page: `${display} | Factful`, og: display },
       description: p.description, canonical: url, type: 'article', published: p.stamp, section: SUBJECTS[p.subject], data,
     }),
     current: null,
@@ -1023,9 +1057,10 @@ function listData(pathname, name, description, pages, extra = []) {
     '@graph': [
       {
         '@type': 'CollectionPage', '@id': `${url}#page`, url, name, description, inLanguage: 'en',
+        isPartOf: { '@id': WEBSITE['@id'] },
         mainEntity: {
           '@type': 'ItemList', numberOfItems: pages.length,
-          itemListElement: pages.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: urlOf(factPath(p)), name: p.headline })),
+          itemListElement: pages.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: urlOf(factPath(p)), name: pageTitle(p) })),
         },
       },
       ...extra,
@@ -1040,7 +1075,7 @@ function latestLeaf(p) {
           <time class="date" datetime="${p.day}"><span class="day">${dayNumber(p.day)}</span><span class="month">${monthOf(p.day)} <span class="year">${yearOf(p.day)}</span></span></time>
           <span class="rule" aria-hidden="true"></span>
           ${categoryLabel(p.subject)}
-          <span class="claim">${html(p.headline)}</span>
+          <span class="claim">${html(folioClaim(p))}</span>
           <span class="foot"><span class="go">Why it's true <span aria-hidden="true">→</span></span><span class="src">Checked against ${html(p.source.publisher)}</span></span>
         </a></div>`;
 }
@@ -1077,10 +1112,7 @@ function indexPage(pages) {
     head: head({
       title: { page: 'Facts: sounds fake, it\'s true | Factful', og: 'Sounds fake. It\'s true.' },
       description, canonical: urlOf('/facts/'),
-      data: listData('/facts/', 'Facts', description, pages, [
-        { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Facts', item: urlOf('/facts/') }] },
-        ORG, APP,
-      ]),
+      data: listData('/facts/', 'Facts', description, pages, [ORG, WEBSITE, APP]),
     }),
     current: 'facts',
     main,
@@ -1094,7 +1126,7 @@ function subjectPage(subject, pages, all) {
   const main = `<main class="archive">
   <div class="wrap">
     <header class="archive-head">
-      <nav class="crumbs" aria-label="Breadcrumb"><a href="/facts/">Facts</a><span aria-hidden="true">/</span><span>${html(name)}</span></nav>
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/facts/">Facts</a><span aria-hidden="true">/</span><span>${html(name)}</span></nav>
       <h1 class="subject-title" style="--c: var(--${subject})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${GLYPHS[subject]}"/></svg>${html(name)}</h1>
       <p class="lede">${html(description)}</p>
     </header>
@@ -1114,8 +1146,9 @@ function subjectPage(subject, pages, all) {
       data: listData(subjectPath(subject), `${name} facts`, description, pages, [{
         '@type': 'BreadcrumbList',
         itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Facts', item: urlOf('/facts/') },
-          { '@type': 'ListItem', position: 2, name, item: urlOf(subjectPath(subject)) },
+          { '@type': 'ListItem', position: 1, name: 'Home', item: urlOf('/') },
+          { '@type': 'ListItem', position: 2, name: 'Facts', item: urlOf('/facts/') },
+          { '@type': 'ListItem', position: 3, name, item: urlOf(subjectPath(subject)) },
         ],
       }]),
     }),
@@ -1126,7 +1159,8 @@ function subjectPage(subject, pages, all) {
 
 function todayPage(pages) {
   const p = pages[0];
-  const description = `The latest fact Factful posted, on ${longDate(p.day)}: ${p.headline}`;
+  const display = pageTitle(p);
+  const description = `The latest fact Factful posted, on ${longDate(p.day)}: ${display}`;
   const roman = (() => {
     let v = Number(yearOf(p.day));
     let out = '';
@@ -1166,12 +1200,13 @@ function todayPage(pages) {
 </main>`;
   return page({
     head: head({
-      title: { page: 'Today\'s page | Factful', og: p.headline },
+      title: { page: 'Today\'s page | Factful', og: display },
       description, canonical: urlOf('/today/'),
       data: {
         '@context': 'https://schema.org',
         '@type': 'WebPage', '@id': `${urlOf('/today/')}#page`, url: urlOf('/today/'), name: 'Today\'s page', description, inLanguage: 'en',
-        mainEntity: { '@type': 'Article', '@id': `${urlOf(factPath(p))}#fact`, url: urlOf(factPath(p)), headline: p.headline, datePublished: p.stamp },
+        isPartOf: { '@id': WEBSITE['@id'] },
+        mainEntity: { '@type': 'Article', '@id': `${urlOf(factPath(p))}#fact`, url: urlOf(factPath(p)), headline: display, datePublished: p.stamp },
       },
     }),
     current: 'today',
@@ -1219,9 +1254,23 @@ function main() {
     pages.push(built.page);
   }
 
+  // Deduplicate by library factId (chronologically earliest run wins; later re-films merge any missing platform links).
+  const byFact = new Map();
+  const unique = [];
+  for (const p of pages.sort((a, b) => Date.parse(a.posted) - Date.parse(b.posted))) {
+    if (p.factId && byFact.has(p.factId)) {
+      const primary = byFact.get(p.factId);
+      for (const [k, u] of Object.entries(p.links)) if (!primary.links[k]) primary.links[k] = u;
+      skipped.push({ run: p.run, why: `duplicate of ${primary.run} (same library fact ${p.factId}); merged missing social links` });
+      continue;
+    }
+    if (p.factId) byFact.set(p.factId, p);
+    unique.push(p);
+  }
+
   // Slugs and subjects: the ledger's, or new ones recorded now and kept from then on.
   const taken = new Set(Object.values(ledger.pages).map((e) => e.slug).filter(Boolean));
-  for (const p of pages.sort((a, b) => Date.parse(a.posted) - Date.parse(b.posted))) {
+  for (const p of unique) {
     const entry = ledger.pages[p.run] ?? {};
     if (!entry.subject) {
       const subject = p.subject ?? p.subjectHint;
@@ -1231,7 +1280,7 @@ function main() {
     if (!SUBJECTS[entry.subject]) { skipped.push({ run: p.run, why: `${LEDGER} gives it the unknown subject "${entry.subject}"` }); p.drop = true; continue; }
     if (p.subject && p.subject !== entry.subject) ctx.notes.push(`${p.run}: the library says ${p.subject}, the ledger says ${entry.subject}; the ledger wins`);
     if (!entry.slug) {
-      const base = slugify(p.autoSlugFrom) || slugify(p.run);
+      const base = slugify(p.autoSlugFrom, 9, { trimStop: true }) || slugify(p.run);
       let slug = RESERVED.has(base) ? `${base}-fact` : base;
       for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`;
       entry.slug = slug;
@@ -1243,7 +1292,7 @@ function main() {
     ledger.pages[p.run] = entry;
     Object.assign(p, { slug: entry.slug, subject: entry.subject, title: entry.title ?? null });
   }
-  const live = pages.filter((p) => !p.drop).sort((a, b) => Date.parse(b.posted) - Date.parse(a.posted));
+  const live = unique.filter((p) => !p.drop).sort((a, b) => Date.parse(b.posted) - Date.parse(a.posted));
   const slugs = live.map((p) => p.slug);
   if (new Set(slugs).size !== slugs.length) die(`two runs share a slug in ${LEDGER}`);
   if (!live.length) die('no run makes a page');

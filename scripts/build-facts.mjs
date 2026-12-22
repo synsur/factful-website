@@ -788,7 +788,7 @@ function bar(current) {
 
 const FOOTER = `<footer>
   <div class="wrap">
-    <span>Factful, by Vickio Labs Inc.</span>
+    <span>Factful, by Revhance Inc.</span>
     <nav aria-label="Footer"><a href="/facts/">Facts</a><a href="/today/">Today</a><a href="/how-facts-are-checked.html">How facts are checked</a><a href="/support.html">Support</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><span class="sep" aria-hidden="true">·</span><a href="${ACCOUNTS.tiktok}" rel="noopener">TikTok</a><a href="${ACCOUNTS.instagram}" rel="noopener">Instagram</a><a href="${ACCOUNTS.youtube}" rel="noopener">YouTube</a></nav>
   </div>
 </footer>`;
@@ -832,7 +832,7 @@ const ORG = {
   '@type': 'Organization', '@id': `${ORIGIN}/#factful`, name: 'Factful', url: `${ORIGIN}/`,
   logo: { '@type': 'ImageObject', url: `${ORIGIN}/assets/img/icon-512.png`, width: 512, height: 512 },
   contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: HELP },
-  parentOrganization: { '@type': 'Organization', name: 'Vickio Labs Inc.' },
+  parentOrganization: { '@type': 'Organization', name: 'Revhance Inc.' },
   sameAs: [ACCOUNTS.tiktok, ACCOUNTS.instagram, ACCOUNTS.youtube],
 };
 const WEBSITE = {

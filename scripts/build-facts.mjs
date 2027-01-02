@@ -33,10 +33,11 @@ const ORIGIN = 'https://factful.app';
 const TZ = 'America/Toronto'; // the studio's day (factful's kontrol.yaml): a post's date is its date there
 
 // The App Store link on every page. With Factful's provider token (App Store Connect › App Analytics › Campaigns ›
-// Generate a Campaign Link: the number after pt=, read 2026-11-13) these pages link with the campaign ct=web-fact, and
-// /assets/ref.js makes it chatgpt-web-fact on a visit that came from ChatGPT; while it is empty they use the plain
-// store URL. Run the script again after changing it. The structured data keeps the plain URL: it names the app.
-const APP_STORE_PROVIDER_TOKEN = '127319049';
+// Generate a Campaign Link: the number after pt=, Revhance Inc.'s since 2027-01-02) these pages link with the campaign
+// ct=web-fact, and /assets/ref.js makes it chatgpt-web-fact on a visit that came from ChatGPT; while it is empty they
+// use the plain store URL. Run the script again after changing it, and redraw assets/img/qr-*.svg, which hold the same
+// links. The structured data keeps the plain URL: it names the app.
+const APP_STORE_PROVIDER_TOKEN = '129912081';
 const APP_ID = '6746733914';
 const APP_STORE_PLAIN = `https://apps.apple.com/us/app/factful-daily-facts/id${APP_ID}`;
 const APP_STORE = APP_STORE_PROVIDER_TOKEN

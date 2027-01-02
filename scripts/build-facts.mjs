@@ -788,7 +788,7 @@ function bar(current) {
 
 const FOOTER = `<footer>
   <div class="wrap">
-    <span>Factful, by Revhance Inc.</span>
+    <span>Factful, by <a href="https://revhance.com/">Revhance Inc.</a></span>
     <nav aria-label="Footer"><a href="/facts/">Facts</a><a href="/today/">Today</a><a href="/how-facts-are-checked.html">How facts are checked</a><a href="/support.html">Support</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><span class="sep" aria-hidden="true">·</span><a href="${ACCOUNTS.tiktok}" rel="noopener">TikTok</a><a href="${ACCOUNTS.instagram}" rel="noopener">Instagram</a><a href="${ACCOUNTS.youtube}" rel="noopener">YouTube</a></nav>
   </div>
 </footer>`;

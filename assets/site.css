@@ -387,6 +387,7 @@ footer { border-top: 1px solid var(--rule); padding: 2.5rem 0 3rem; color: var(-
 footer .wrap { display: flex; flex-wrap: wrap; gap: 1rem 2rem; justify-content: space-between; align-items: center; }
 footer nav { display: flex; flex-wrap: wrap; gap: .6rem 1.35rem; align-items: center; }
 footer a { text-decoration: none; }
+footer .wrap > span a { text-decoration: underline; text-underline-offset: .2em; }
 footer .sep { color: var(--rule-strong); user-select: none; }
 
 /* Reveal on scroll */
